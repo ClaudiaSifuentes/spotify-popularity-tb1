@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spotify Popularity Prediction - CRISP-DM Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1DB954;
+            --secondary: #191414;
+            --light-bg: #282828;
+            --text: #ffffff;
+            --accent: #1ed760;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--secondary) 0%, #0a0e27 100%);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, #1aa34a 100%);
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .crisp-dm {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .phase-card {
+            background: var(--light-bg);
+            border-left: 4px solid var(--primary);
+            padding: 1.5rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .phase-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 12px rgba(29, 185, 84, 0.3);
+            border-left-color: var(--accent);
+        }
+
+        .phase-card h3 {
+            color: var(--accent);
+            margin-bottom: 0.8rem;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .phase-badge {
+            display: inline-block;
+            background: var(--primary);
+            color: var(--secondary);
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .phase-badge.complete {
+            background: var(--primary);
+        }
+
+        .phase-badge.partial {
+            background: #f0ad4e;
+        }
+
+        .phase-badge.pending {
+            background: #d9534f;
+        }
+
+        .phase-card ul {
+            list-style: none;
+            font-size: 0.95rem;
+        }
+
+        .phase-card li {
+            padding: 0.4rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+        }
+
+        .phase-card li:before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        .section-title {
+            font-size: 2rem;
+            color: var(--accent);
+            margin: 3rem 0 1.5rem 0;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--primary);
+        }
+
+        .model-info {
+            background: var(--light-bg);
+            padding: 2rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .metric-box {
+            background: var(--secondary);
+            padding: 1.5rem;
+            border-radius: 8px;
+            border: 1px solid var(--primary);
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin: 0.5rem 0;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .code-block {
+            background: #1a1a1a;
+            border: 1px solid var(--primary);
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+        }
+
+        .links-section {
+            background: var(--light-bg);
+            padding: 2rem;
+            border-radius: 8px;
+            margin-top: 2rem;
+        }
+
+        .links-section h3 {
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+
+        .links-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .link-btn {
+            display: inline-block;
+            background: var(--primary);
+            color: var(--secondary);
+            padding: 0.8rem 1.5rem;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-align: center;
+            border: 2px solid var(--primary);
+        }
+
+        .link-btn:hover {
+            background: transparent;
+            color: var(--accent);
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .status-complete {
+            background: var(--primary);
+        }
+
+        .status-partial {
+            background: #f0ad4e;
+        }
+
+        .status-pending {
+            background: #d9534f;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: #999;
+            margin-top: 3rem;
+            border-top: 1px solid var(--primary);
+        }
+
+        .timeline {
+            display: flex;
+            justify-content: space-between;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .timeline-item {
+            flex: 1;
+            min-width: 150px;
+            text-align: center;
+            padding: 1rem;
+            background: var(--secondary);
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .timeline-item.active {
+            background: linear-gradient(135deg, var(--primary) 0%, #1aa34a 100%);
+            transform: scale(1.05);
+        }
+
+        .timeline-item::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            right: -1rem;
+            width: 1rem;
+            height: 2px;
+            background: var(--primary);
+        }
+
+        .timeline-item:last-child::after {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+
+            .crisp-dm {
+                grid-template-columns: 1fr;
+            }
+
+            .timeline-item::after {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🎵 Spotify Track Popularity Prediction</h1>
+        <p>Metodología CRISP-DM para predicción de popularidad de canciones</p>
+    </header>
+
+    <div class="container">
+        <!-- CRISP-DM Phases Overview -->
+        <h2 class="section-title">Fases CRISP-DM</h2>
+
+        <div class="crisp-dm">
+            <!-- Phase 1: Business Understanding -->
+            <div class="phase-card">
+                <span class="phase-badge complete">COMPLETA</span>
+                <h3>
+                    <span class="status-indicator status-complete"></span>
+                    1. Business Understanding
+                </h3>
+                <ul>
+                    <li>Definición del problema</li>
+                    <li>Objetivo: Predecir popularidad ≥ 60</li>
+                    <li>Variables relevantes identificadas</li>
+                    <li>Stakeholders y roles definidos</li>
+                    <li>Scope del proyecto establecido</li>
+                </ul>
+            </div>
+
+            <!-- Phase 2: Data Understanding -->
+            <div class="phase-card">
+                <span class="phase-badge complete">COMPLETA</span>
+                <h3>
+                    <span class="status-indicator status-complete"></span>
+                    2. Data Understanding
+                </h3>
+                <ul>
+                    <li>114k canciones exploradas</li>
+                    <li>19+ variables de audio analizadas</li>
+                    <li>Estadísticas descriptivas calculadas</li>
+                    <li>Distribuciones visualizadas</li>
+                    <li>Correlaciones identificadas</li>
+                    <li>Valores faltantes detectados</li>
+                </ul>
+            </div>
+
+            <!-- Phase 3: Data Preparation -->
+            <div class="phase-card">
+                <span class="phase-badge partial">EN PROGRESO</span>
+                <h3>
+                    <span class="status-indicator status-partial"></span>
+                    3. Data Preparation
+                </h3>
+                <ul>
+                    <li>✓ Duplicados removidos</li>
+                    <li>✓ Variable binaria creada</li>
+                    <li>✓ Outliers identificados</li>
+                    <li>⚠ Imputación pendiente</li>
+                    <li>⚠ Feature engineering pendiente</li>
+                    <li>⚠ Escalado/normalización pendiente</li>
+                </ul>
+            </div>
+
+            <!-- Phase 4: Modeling -->
+            <div class="phase-card">
+                <span class="phase-badge pending">PENDIENTE</span>
+                <h3>
+                    <span class="status-indicator status-pending"></span>
+                    4. Modeling
+                </h3>
+                <ul>
+                    <li>Modelos a entrenar:</li>
+                    <li>• Logistic Regression</li>
+                    <li>• Random Forest</li>
+                    <li>• Gradient Boosting</li>
+                    <li>• SVM/Neural Networks</li>
+                    <li>Validación cruzada</li>
+                </ul>
+            </div>
+
+            <!-- Phase 5: Evaluation -->
+            <div class="phase-card">
+                <span class="phase-badge pending">PENDIENTE</span>
+                <h3>
+                    <span class="status-indicator status-pending"></span>
+                    5. Evaluation
+                </h3>
+                <ul>
+                    <li>Métricas: Accuracy, Precision, Recall</li>
+                    <li>AUC-ROC y F1-Score</li>
+                    <li>Matriz de confusión</li>
+                    <li>Feature importance analysis</li>
+                    <li>Benchmarking de modelos</li>
+                </ul>
+            </div>
+
+            <!-- Phase 6: Deployment -->
+            <div class="phase-card">
+                <span class="phase-badge pending">PENDIENTE</span>
+                <h3>
+                    <span class="status-indicator status-pending"></span>
+                    6. Deployment
+                </h3>
+                <ul>
+                    <li>Pipeline de predicción</li>
+                    <li>API REST (FastAPI)</li>
+                    <li>Interfaz web interactiva</li>
+                    <li>Monitoreo y mantenimiento</li>
+                    <li>Documentación de usuario</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Project Status Timeline -->
+        <h2 class="section-title">Estado del Proyecto</h2>
+        <div class="timeline">
+            <div class="timeline-item active">
+                <strong>EDA</strong>
+                <p style="font-size: 0.8rem; opacity: 0.8;">Completa</p>
+            </div>
+            <div class="timeline-item">
+                <strong>Data Prep</strong>
+                <p style="font-size: 0.8rem; opacity: 0.8;">En progreso</p>
+            </div>
+            <div class="timeline-item">
+                <strong>Modeling</strong>
+                <p style="font-size: 0.8rem; opacity: 0.8;">Pendiente</p>
+            </div>
+            <div class="timeline-item">
+                <strong>Evaluation</strong>
+                <p style="font-size: 0.8rem; opacity: 0.8;">Pendiente</p>
+            </div>
+            <div class="timeline-item">
+                <strong>Deployment</strong>
+                <p style="font-size: 0.8rem; opacity: 0.8;">Pendiente</p>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <h2 class="section-title">Estadísticas del Proyecto</h2>
+        <div class="metrics-grid">
+            <div class="metric-box">
+                <div class="metric-label">Total de Canciones</div>
+                <div class="metric-value">114,000+</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Variables de Audio</div>
+                <div class="metric-value">19+</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Variable Objetivo</div>
+                <div class="metric-value">Popularidad</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Clasificación</div>
+                <div class="metric-value">Binaria</div>
+            </div>
+        </div>
+
+        <!-- Model Architecture -->
+        <h2 class="section-title">Arquitectura del Pipeline</h2>
+        <div class="model-info">
+            <h3 style="color: var(--accent); margin-bottom: 1rem;">Flujo de Trabajo Propuesto</h3>
+            <div class="code-block">
+1. DATA INPUT (tracks.csv)
+   │
+   ├─ Data Understanding (EDA)
+   │  ├─ Análisis descriptivo
+   │  ├─ Visualizaciones
+   │  └─ Correlaciones
+   │
+   ├─ Data Preparation
+   │  ├─ Limpieza (duplicados, valores faltantes)
+   │  ├─ Feature Engineering
+   │  ├─ Normalización/Escalado
+   │  └─ Train/Test Split
+   │
+   ├─ Modeling
+   │  ├─ Entrenar múltiples modelos
+   │  ├─ Hyperparameter tuning
+   │  └─ Validación cruzada
+   │
+   ├─ Evaluation
+   │  ├─ Métricas de desempeño
+   │  ├─ Selección del mejor modelo
+   │  └─ Feature importance
+   │
+   └─ Deployment
+      ├─ API REST
+      ├─ Interfaz web
+      └─ Documentación
+
+OUTPUT: Predicción de popularidad (Popular/No Popular)
+            </div>
+        </div>
+
+        <!-- Variable Features -->
+        <h2 class="section-title">Variables Disponibles</h2>
+        <div class="model-info">
+            <h3 style="color: var(--accent); margin-bottom: 1rem;">Audio Features</h3>
+            <ul style="columns: 2; gap: 2rem; list-style: none;">
+                <li style="padding: 0.5rem 0; padding-left: 1.5rem; position: relative;">
+                    <span style="position: absolute; left: 0; color: var(--primary);">▸</span>
+                    Danceability
+                </li>
+                <li style="padding: 0.5rem 0; padding-left: 1.5rem; position: relative;">
+                    <span style="position: absolute; left: 0; color: var(--primary);">▸</span>
+                    Energy
+                </li>
+                <li style="padding: 0.5rem 0; padding-left: 1.5rem; position: relative;">
+                    <span style="position: absolute; left: 0; color: var(--primary);">▸</span>
+                    Valence
+                </li>
+                <li style="padding: 0.5rem 0; padding-left: 1.5rem; position: relative;">
+                    <span style="position: absolute; left: 0; color: var(--primary);">▸</span>
+                    Tempo
+                </li>
+                <li style="padding: 0.5rem 0; padding-left: 1.5rem; position: relative;">
+                    <span style="position: absolute; left: 0; color: var(--primary);">▸</span>
+                    Acousticness
+                </li>
+                <li style="padding: 0.5rem 0; padding-left: 1.5rem; position: relative;">
+                    <span style="position: absolute; left: 0; color: var(--primary);">▸</span>
+                    Instrumentalness
+                </li>
+                <li style="padding: 0.5rem 0; padding-left: 1.5rem; position: relative;">
+                    <span style="position: absolute; left: 0; color: var(--primary);">▸</span>
+                    Speechiness
+                </li>
+                <li style="padding: 0.5rem 0; padding-left: 1.5rem; position: relative;">
+                    <span style="position: absolute; left: 0; color: var(--primary);">▸</span>
+                    Liveness
+                </li>
+                <li style="padding: 0.5rem 0; padding-left: 1.5rem; position: relative;">
+                    <span style="position: absolute; left: 0; color: var(--primary);">▸</span>
+                    Key/Mode
+                </li>
+                <li style="padding: 0.5rem 0; padding-left: 1.5rem; position: relative;">
+                    <span style="position: absolute; left: 0; color: var(--primary);">▸</span>
+                    Y otros atributos
+                </li>
+            </ul>
+        </div>
+
+        <!-- Project Resources -->
+        <h2 class="section-title">Recursos del Proyecto</h2>
+        <div class="links-section">
+            <h3>📚 Acceso a Archivos</h3>
+            <div class="links-grid">
+                <a href="notebooks/01_eda_spotify.ipynb" class="link-btn">📊 EDA Notebook</a>
+                <a href="data/" class="link-btn">📁 Dataset</a>
+                <a href="reports/TB1_Comprension_Datos.md" class="link-btn">📄 Informe TB1</a>
+                <a href="README.md" class="link-btn">ℹ️ README</a>
+            </div>
+        </div>
+
+        <!-- Team Information -->
+        <h2 class="section-title">Equipo de Trabajo</h2>
+        <div class="model-info">
+            <ul style="list-style: none;">
+                <li style="padding: 0.8rem 0; border-bottom: 1px solid var(--primary);">
+                    <strong>👤 Claudia Letizia Sifuentes Mendieta</strong><br>
+                    <span style="opacity: 0.8;">Data Analyst - EDA, Visualizaciones</span>
+                </li>
+                <li style="padding: 0.8rem 0; border-bottom: 1px solid var(--primary);">
+                    <strong>👤 Mauricio Alberto Salas Pujay</strong><br>
+                    <span style="opacity: 0.8;">Data Engineer - Adquisición, Limpieza, Pipelines</span>
+                </li>
+                <li style="padding: 0.8rem 0;">
+                    <strong>👤 Ariana Vargas Revollé</strong><br>
+                    <span style="opacity: 0.8;">Data Scientist - Modelado, Métricas, Baseline</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Next Steps -->
+        <h2 class="section-title">Próximos Pasos</h2>
+        <div class="model-info">
+            <ol style="padding-left: 2rem;">
+                <li style="padding: 0.8rem 0;"><strong>Data Preparation (Notebook 02)</strong> - Imputación, feature engineering, normalización</li>
+                <li style="padding: 0.8rem 0;"><strong>Modeling (Notebook 03)</strong> - Entrenar 4+ modelos, validación cruzada</li>
+                <li style="padding: 0.8rem 0;"><strong>Evaluation (Notebook 04)</strong> - Comparar modelos, seleccionar mejor, análisis de features</li>
+                <li style="padding: 0.8rem 0;"><strong>API REST (Python/FastAPI)</strong> - Crear endpoint para predicciones</li>
+                <li style="padding: 0.8rem 0;"><strong>Web Interface</strong> - Dashboard interactivo para pruebas</li>
+                <li style="padding: 0.8rem 0;"><strong>Final Report (TB2/TB3)</strong> - Documentación completa e informe ejecutivo</li>
+            </ol>
+        </div>
+
+    </div>
+
+    <footer>
+        <p>📊 Proyecto TB1 - Metodología para Data Science (UPC)</p>
+        <p>Última actualización: 2025-11-30 | Estado: En Desarrollo 🚀</p>
+    </footer>
+</body>
+</html>

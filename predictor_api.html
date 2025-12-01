@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎵 Spotify Popularity Predictor - API Real</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #191414, #1a1a2e, #16213e);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .title {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #1DB954, #1ed760);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            color: #b3b3b3;
+            margin-bottom: 20px;
+        }
+
+        .api-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .api-connected {
+            background: linear-gradient(45deg, #1DB954, #1ed760);
+            color: white;
+        }
+
+        .api-disconnected {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            color: white;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+
+        .controls-panel, .results-panel {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .panel-title {
+            font-size: 1.5em;
+            margin-bottom: 25px;
+            color: #1DB954;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .feature-group {
+            margin-bottom: 25px;
+        }
+
+        .feature-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #e0e0e0;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .slider {
+            flex: 1;
+            height: 8px;
+            border-radius: 5px;
+            background: #333;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #1DB954;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 15px rgba(29, 185, 84, 0.6);
+        }
+
+        .value-display {
+            min-width: 60px;
+            text-align: center;
+            background: rgba(29, 185, 84, 0.2);
+            border: 1px solid #1DB954;
+            border-radius: 8px;
+            padding: 5px 10px;
+            color: #1ed760;
+            font-weight: bold;
+        }
+
+        .predict-button {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+            background: linear-gradient(45deg, #1DB954, #1ed760);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .predict-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(29, 185, 84, 0.4);
+        }
+
+        .predict-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .result-main {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .result-label {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .popular {
+            color: #1DB954;
+        }
+
+        .unpopular {
+            color: #ff6b6b;
+        }
+
+        .confidence-container {
+            margin: 20px 0;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #1DB954, #1ed760);
+            border-radius: 6px;
+            transition: width 0.8s ease;
+        }
+
+        .confidence-text {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        .features-importance {
+            margin-top: 20px;
+        }
+
+        .feature-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .error-message {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .instructions {
+            background: rgba(29, 185, 84, 0.1);
+            border: 1px solid #1DB954;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .instructions h4 {
+            color: #1DB954;
+            margin-bottom: 10px;
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 5px;
+            color: #e0e0e0;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .title {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🎵 Spotify Popularity Predictor</h1>
+            <p class="subtitle">Predicción basada en modelo Random Forest entrenado</p>
+            <div id="apiStatus" class="api-status api-disconnected">
+                <i class="fas fa-circle"></i>
+                Verificando API...
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h4><i class="fas fa-info-circle"></i> Instrucciones</h4>
+            <ol>
+                <li>Asegúrate de que la API esté ejecutándose: <code>python api_server.py</code></li>
+                <li>Ajusta los valores de las características musicales usando los sliders</li>
+                <li>Haz clic en "Predecir Popularidad" para obtener el resultado</li>
+                <li>Los valores van de 0.0 a 1.0 (excepto tempo y loudness)</li>
+            </ol>
+        </div>
+
+        <div class="main-content">
+            <div class="controls-panel">
+                <h3 class="panel-title">
+                    <i class="fas fa-sliders-h"></i>
+                    Características Musicales
+                </h3>
+
+                <div class="feature-group">
+                    <label class="feature-label" for="danceability"> Danceability</label>
+                    <div class="slider-container">
+                        <input type="range" id="danceability" class="slider" min="0" max="1" step="0.01" value="0.5" oninput="updateValue('danceability')">
+                        <div id="danceability-value" class="value-display">0.50</div>
+                    </div>
+                </div>
+
+                <div class="feature-group">
+                    <label class="feature-label" for="energy"> Energy</label>
+                    <div class="slider-container">
+                        <input type="range" id="energy" class="slider" min="0" max="1" step="0.01" value="0.5" oninput="updateValue('energy')">
+                        <div id="energy-value" class="value-display">0.50</div>
+                    </div>
+                </div>
+
+                <div class="feature-group">
+                    <label class="feature-label" for="valence"> Valence (Positividad)</label>
+                    <div class="slider-container">
+                        <input type="range" id="valence" class="slider" min="0" max="1" step="0.01" value="0.5" oninput="updateValue('valence')">
+                        <div id="valence-value" class="value-display">0.50</div>
+                    </div>
+                </div>
+
+                <div class="feature-group">
+                    <label class="feature-label" for="acousticness"> Acousticness</label>
+                    <div class="slider-container">
+                        <input type="range" id="acousticness" class="slider" min="0" max="1" step="0.01" value="0.5" oninput="updateValue('acousticness')">
+                        <div id="acousticness-value" class="value-display">0.50</div>
+                    </div>
+                </div>
+
+                <div class="feature-group">
+                    <label class="feature-label" for="instrumentalness"> Instrumentalness</label>
+                    <div class="slider-container">
+                        <input type="range" id="instrumentalness" class="slider" min="0" max="1" step="0.01" value="0.1" oninput="updateValue('instrumentalness')">
+                        <div id="instrumentalness-value" class="value-display">0.10</div>
+                    </div>
+                </div>
+
+                <div class="feature-group">
+                    <label class="feature-label" for="speechiness"> Speechiness</label>
+                    <div class="slider-container">
+                        <input type="range" id="speechiness" class="slider" min="0" max="1" step="0.01" value="0.1" oninput="updateValue('speechiness')">
+                        <div id="speechiness-value" class="value-display">0.10</div>
+                    </div>
+                </div>
+
+                <div class="feature-group">
+                    <label class="feature-label" for="liveness">🎤 Liveness</label>
+                    <div class="slider-container">
+                        <input type="range" id="liveness" class="slider" min="0" max="1" step="0.01" value="0.2" oninput="updateValue('liveness')">
+                        <div id="liveness-value" class="value-display">0.20</div>
+                    </div>
+                </div>
+
+                <div class="feature-group">
+                    <label class="feature-label" for="tempo"> Tempo (BPM)</label>
+                    <div class="slider-container">
+                        <input type="range" id="tempo" class="slider" min="60" max="200" step="1" value="120" oninput="updateValue('tempo')">
+                        <div id="tempo-value" class="value-display">120</div>
+                    </div>
+                </div>
+
+                <div class="feature-group">
+                    <label class="feature-label" for="loudness"> Loudness (dB)</label>
+                    <div class="slider-container">
+                        <input type="range" id="loudness" class="slider" min="-30" max="0" step="0.1" value="-10" oninput="updateValue('loudness')">
+                        <div id="loudness-value" class="value-display">-10.0</div>
+                    </div>
+                </div>
+
+                <button class="predict-button" onclick="predictPopularity()">
+                    <i class="fas fa-magic"></i> Predecir Popularidad
+                </button>
+            </div>
+
+            <div class="results-panel">
+                <h3 class="panel-title">
+                    <i class="fas fa-chart-line"></i>
+                    Resultados de Predicción
+                </h3>
+
+                <div id="predictionResult" style="display: none;">
+                    <div class="result-card">
+                        <div class="result-main">
+                            <div id="resultLabel" class="result-label">-</div>
+                            <div class="confidence-container">
+                                <div class="confidence-bar">
+                                    <div id="confidenceFill" class="confidence-fill" style="width: 0%"></div>
+                                </div>
+                                <div id="confidenceText" class="confidence-text">0%</div>
+                            </div>
+                        </div>
+                        
+                        <div id="interpretation" style="text-align: center; color: #b3b3b3; margin-bottom: 20px;">
+                            -
+                        </div>
+
+                        <div id="probabilities" style="display: flex; justify-content: space-around; margin: 20px 0;">
+                            <div style="text-align: center;">
+                                <div style="color: #ff6b6b;">No Popular</div>
+                                <div id="probNotPopular" style="font-weight: bold;">-%</div>
+                            </div>
+                            <div style="text-align: center;">
+                                <div style="color: #1DB954;">Popular</div>
+                                <div id="probPopular" style="font-weight: bold;">-%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="result-card features-importance">
+                        <h4><i class="fas fa-star"></i> Top Features Importantes</h4>
+                        <div id="topFeatures"></div>
+                    </div>
+
+                    <div class="result-card">
+                        <h4><i class="fas fa-cogs"></i> Información del Modelo</h4>
+                        <div id="modelInfo"></div>
+                    </div>
+                </div>
+
+                <div id="errorResult" class="error-message" style="display: none;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <div id="errorText">Error desconocido</div>
+                </div>
+
+                <div id="defaultMessage" style="text-align: center; color: #666; margin-top: 50px;">
+                    <i class="fas fa-arrow-left" style="font-size: 2em; margin-bottom: 15px;"></i>
+                    <p>Ajusta los valores y haz clic en "Predecir Popularidad" para ver los resultados</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isApiConnected = false;
+
+        // Función para actualizar valores de sliders
+        function updateValue(sliderId) {
+            const slider = document.getElementById(sliderId);
+            const valueDisplay = document.getElementById(sliderId + '-value');
+            
+            let value = parseFloat(slider.value);
+            if (sliderId === 'tempo') {
+                valueDisplay.textContent = Math.round(value);
+            } else if (sliderId === 'loudness') {
+                valueDisplay.textContent = value.toFixed(1);
+            } else {
+                valueDisplay.textContent = value.toFixed(2);
+            }
+        }
+
+        // Verificar estado de la API
+        async function checkApiStatus() {
+            try {
+                const response = await fetch('http://localhost:5000/health', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                if (response.ok) {
+                    const status = await response.json();
+                    isApiConnected = status.status === 'healthy' && status.model === 'loaded';
+                    updateApiStatus(isApiConnected);
+                } else {
+                    isApiConnected = false;
+                    updateApiStatus(false);
+                }
+            } catch (error) {
+                isApiConnected = false;
+                updateApiStatus(false);
+            }
+        }
+
+        // Actualizar el indicador de estado de la API
+        function updateApiStatus(connected) {
+            const statusElement = document.getElementById('apiStatus');
+            
+            if (connected) {
+                statusElement.className = 'api-status api-connected';
+                statusElement.innerHTML = '<i class="fas fa-circle"></i> API Conectada';
+            } else {
+                statusElement.className = 'api-status api-disconnected';
+                statusElement.innerHTML = '<i class="fas fa-circle"></i> API Desconectada';
+            }
+        }
+
+        // Función principal de predicción
+        async function predictPopularity() {
+            const button = document.querySelector('.predict-button');
+            const resultDiv = document.getElementById('predictionResult');
+            const errorDiv = document.getElementById('errorResult');
+            const defaultDiv = document.getElementById('defaultMessage');
+
+            // Deshabilitar botón y mostrar loading
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Prediciendo...';
+            
+            // Ocultar resultados anteriores
+            resultDiv.style.display = 'none';
+            errorDiv.style.display = 'none';
+            defaultDiv.style.display = 'none';
+
+            try {
+                // Obtener valores de los sliders
+                const features = {
+                    danceability: parseFloat(document.getElementById('danceability').value),
+                    energy: parseFloat(document.getElementById('energy').value),
+                    valence: parseFloat(document.getElementById('valence').value),
+                    acousticness: parseFloat(document.getElementById('acousticness').value),
+                    tempo: parseFloat(document.getElementById('tempo').value),
+                    instrumentalness: parseFloat(document.getElementById('instrumentalness').value),
+                    speechiness: parseFloat(document.getElementById('speechiness').value),
+                    liveness: parseFloat(document.getElementById('liveness').value),
+                    loudness: parseFloat(document.getElementById('loudness').value),
+                    duration_ms: 210000 // Duración promedio (3.5 minutos)
+                };
+
+                // Realizar petición a la API
+                const response = await fetch('http://localhost:5000/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(features)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Error ${response.status}: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                
+                // Mostrar resultados
+                displayResults(result);
+                resultDiv.style.display = 'block';
+
+            } catch (error) {
+                console.error('Error en predicción:', error);
+                
+                // Mostrar error
+                document.getElementById('errorText').innerHTML = `
+                    <strong>Error al conectar con la API</strong><br>
+                    ${error.message}<br><br>
+                    <small>
+                         Asegúrate de que la API esté ejecutándose:<br>
+                        <code>python api_server.py</code>
+                    </small>
+                `;
+                errorDiv.style.display = 'block';
+                
+                // Verificar estado de la API
+                checkApiStatus();
+            }
+
+            // Rehabilitar botón
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-magic"></i> Predecir Popularidad';
+        }
+
+        // Mostrar resultados de la predicción
+        function displayResults(result) {
+            const pred = result.prediction;
+            const isPopular = pred.class === 1;
+
+            // Etiqueta principal
+            document.getElementById('resultLabel').textContent = pred.label;
+            document.getElementById('resultLabel').className = 'result-label ' + (isPopular ? 'popular' : 'unpopular');
+
+            // Confianza
+            document.getElementById('confidenceFill').style.width = pred.confidence + '%';
+            document.getElementById('confidenceText').textContent = 'Confianza: ' + pred.confidence + '%';
+
+            // Interpretación
+            const interpretation = isPopular 
+                ? ' Esta canción tiene gran potencial de ser un hit en Spotify!'
+                : ' Esta canción podría necesitar ajustes para mayor popularidad';
+            document.getElementById('interpretation').textContent = interpretation;
+
+            // Probabilidades
+            document.getElementById('probNotPopular').textContent = result.probabilities.no_popular + '%';
+            document.getElementById('probPopular').textContent = result.probabilities.popular + '%';
+
+            // Top features
+            const topFeaturesHtml = result.top_features.map(f => 
+                `<div class="feature-item">
+                    <span>${f.name}</span>
+                    <span>${(f.importance * 100).toFixed(1)}%</span>
+                </div>`
+            ).join('');
+            document.getElementById('topFeatures').innerHTML = topFeaturesHtml;
+
+            // Información del modelo
+            document.getElementById('modelInfo').innerHTML = `
+                <div class="feature-item">
+                    <span>Algoritmo:</span>
+                    <span>${result.model_info.algorithm}</span>
+                </div>
+                <div class="feature-item">
+                    <span>Features:</span>
+                    <span>${result.model_info.features_count}</span>
+                </div>
+                <div class="feature-item">
+                    <span>Dataset:</span>
+                    <span>${result.model_info.trained_on}</span>
+                </div>
+            `;
+        }
+
+        // Verificar API al cargar página
+        window.addEventListener('load', function() {
+            checkApiStatus();
+            
+            // Verificar cada 30 segundos
+            setInterval(checkApiStatus, 30000);
+        });
+    </script>
+</body>
+</html>
